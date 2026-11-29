@@ -396,13 +396,26 @@ nav#bottom button.active .nav-ico{filter:drop-shadow(0 0 6px var(--cy))}
 </div>
 
 <div id="toast"></div>
+<script src="https://unpkg.com/cubejs@1.3.2/lib/cube.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdn.jsdelivr.net/npm/cubejs@1.3.2/lib/cube.min.js"></script>
 <script>
 /* =========================================================
    CubeX — application logic
    ========================================================= */
 'use strict';
+
+// Error handler para makita natin kung may problema
+window.onerror = function(msg, url, line, col, error) {
+    alert("May error: " + msg + "\nLine: " + line);
+    return false;
+};
+
+// I-disable ang worker para hindi mag-hang sa mobile
+if (typeof Cube !== 'undefined') {
+    Cube.disableWorkers();
+} else {
+    setTimeout(() => { if(typeof Cube !== 'undefined') Cube.disableWorkers(); }, 1000);
+}
 
 /* ---------- 0. CONFIG ---------- */
 const SUPABASE_URL = 'https://iuswvakzbjcjiodbhsfi.supabase.co';
@@ -418,9 +431,9 @@ const fmtMs = ms => (ms/1000).toFixed(3);
 const fmtDate = ts => ts ? new Date(ts).toLocaleDateString() : '—';
 
 /* ---------- 1. STATE ---------- */
-let me = null;              // auth user
-let profile = null;         // profiles row
-let solves = [];            // solve objects
+let me = null;
+let profile = null;
+let solves = [];
 let customPatterns = [];
 let chatChannel = null;
 let unread = 0;
@@ -591,7 +604,7 @@ const FACE_ORDER = ['U','D','F','B','L','R'];
 const FACE_NAMES = {U:'Up', D:'Down', F:'Front', B:'Back', L:'Left', R:'Right'};
 let uiState = { U:Array(9).fill('U'), D:Array(9).fill('D'), F:Array(9).fill('F'),
                 B:Array(9).fill('B'), L:Array(9).fill('L'), R:Array(9).fill('R') };
-let solverCube = new Cube();
+let solverCube = null;
 
 function buildCube(){
   const scene = $('#cubeScene'); scene.innerHTML='';
@@ -627,18 +640,23 @@ function uiStateToFacelets(){
 function resetCubeUI(){
   FACE_ORDER.forEach(f=>{ uiState[f] = Array(9).fill(f); });
   buildCube();
-  solverCube = new Cube();
+  if(typeof Cube !== 'undefined') solverCube = new Cube();
   $('#moveList').innerHTML='';
 }
 function applyMovesToUI(moves){
-  if(!solverCube) solverCube = new Cube(uiStateToFacelets());
-  solverCube.move(moves);
-  const f = solverCube.asString();
-  const order = ['U','L','F','R','B','D'];
-  order.forEach((face, fi)=>{
-    uiState[face] = f.slice(fi*9, fi*9+9).split('');
-  });
-  buildCube();
+  try {
+    if(typeof Cube === 'undefined') throw new Error("Solver library not loaded.");
+    if(!solverCube) solverCube = new Cube(uiStateToFacelets());
+    solverCube.move(moves);
+    const f = solverCube.asString();
+    const order = ['U','L','F','R','B','D'];
+    order.forEach((face, fi)=>{
+      uiState[face] = f.slice(fi*9, fi*9+9).split('');
+    });
+    buildCube();
+  } catch(e) {
+    alert("Scramble Error: " + e.message);
+  }
 }
 
 /* ---------- 8. SOLVE PAGE ---------- */
@@ -647,11 +665,14 @@ let solIndex = 0;
 
 function setupSolvePage(){
   $('#scrambleBtn').onclick = ()=>{
-    resetCubeUI();
-    const c = new Cube(); c.randomize();
-    const scramble = c.solution || '';
-    applyMovesToUI(scramble);
-    toast('Scrambled: '+ (scramble || 'random state'));
+    try {
+      resetCubeUI();
+      if(typeof Cube === 'undefined') throw new Error("Solver library not loaded.");
+      const c = new Cube(); c.randomize();
+      const scramble = c.solution || '';
+      applyMovesToUI(scramble);
+      toast('Scrambled: '+ (scramble || 'random state'));
+    } catch(e) { alert("Scramble Error: " + e.message); }
   };
   $('#resetBtn').onclick = resetCubeUI;
   $('#solveBtn').onclick = solveCurrentState;
@@ -666,21 +687,22 @@ function setupSolvePage(){
 }
 
 async function solveCurrentState(){
-  const facelets = uiStateToFacelets();
-  const counts = {};
-  for(const ch of facelets) counts[ch]=(counts[ch]||0)+1;
-  const bad = Object.keys(COLORS).some(k=>counts[k]!==9) || Object.keys(counts).some(k=>!COLORS[k]);
-  if(bad) return toast('Invalid cube: each of the 6 colours must appear exactly 9 times.');
+  try {
+    if(typeof Cube === 'undefined') throw new Error("Solver library not loaded. Check internet.");
+    const facelets = uiStateToFacelets();
+    const counts = {};
+    for(const ch of facelets) counts[ch]=(counts[ch]||0)+1;
+    const bad = Object.keys(COLORS).some(k=>counts[k]!==9) || Object.keys(counts).some(k=>!COLORS[k]);
+    if(bad) return toast('Invalid cube: each of the 6 colours must appear exactly 9 times.');
 
-  try{
     const cube = Cube.fromString(facelets);
     const sol = cube.solve();
     currentSolution = (sol||'').trim().split(/\s+/).filter(Boolean);
     solIndex = 0;
     renderMoveList();
     toast(currentSolution.length ? `Solution: ${currentSolution.length} moves` : 'Already solved.');
-  }catch(e){
-    toast('Unsolvable state — check the colours.');
+  } catch(e) {
+    alert("Solve Error: " + e.message);
   }
 }
 function renderMoveList(){
@@ -693,8 +715,12 @@ const T = { running:false, start:0, raf:null, inspect:false, inspectLeft:0, hold
 let scramble = '';
 
 function loadScramble(){
-  const c = new Cube(); c.randomize();
-  scramble = c.solution || generateSimpleScramble();
+  if(typeof Cube === 'undefined') {
+    scramble = generateSimpleScramble();
+  } else {
+    const c = new Cube(); c.randomize();
+    scramble = c.solution || generateSimpleScramble();
+  }
   $('#scrambleText').textContent = scramble;
 }
 function generateSimpleScramble(){
