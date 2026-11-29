@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>CubeX — Premium Speedcubing PWA</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{
+  --bg:#000;--card:#0d0d10;--card2:#15151b;--line:#1e1e26;
+  --txt:#fff;--muted:#8d8d98;--cy:#00f0ff;--cy-dim:rgba(0,240,255,.15);
+  --red:#ff4d6d;--green:#2dff9e;--r:16px;--safe:env(safe-area-inset-bottom,0px);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);overscroll-behavior:none}
+body{display:flex;flex-direction:column;max-width:560px;margin:0 auto;position:relative}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+input,select,textarea{font:inherit;background:var(--card2);border:1px solid var(--line);
+  color:#fff;border-radius:10px;padding:10px 12px;width:100%;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--cy)}
+.hidden{display:none!important}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+
+/* ---------- Intro ---------- */
+#intro{position:fixed;inset:0;z-index:100;background:#000;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:22px;padding:28px;text-align:center;
+  animation:fadeIn .5s}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.logo-cube{width:96px;height:96px;perspective:400px}
+.cube3d{width:100%;height:100%;position:relative;transform-style:preserve-3d;
+  animation:spin 8s linear infinite}
+@keyframes spin{to{transform:rotateX(360deg) rotateY(360deg)}}
+.cube3d div{position:absolute;width:96px;height:96px;border:2px solid var(--cy);
+  background:rgba(0,240,255,.08);box-shadow:0 0 18px var(--cy-dim) inset}
+.cube3d div:nth-child(1){transform:translateZ(48px)}
+.cube3d div:nth-child(2){transform:rotateY(180deg) translateZ(48px)}
+.cube3d div:nth-child(3){transform:rotateY(90deg) translateZ(48px)}
+.cube3d div:nth-child(4){transform:rotateY(-90deg) translateZ(48px)}
+.cube3d div:nth-child(5){transform:rotateX(90deg) translateZ(48px)}
+.cube3d div:nth-child(6){transform:rotateX(-90deg) translateZ(48px)}
+.brand{font-size:34px;font-weight:800;letter-spacing:.5px}
+.brand span{color:var(--cy)}
+.tag{color:var(--muted);font-size:14px;max-width:300px;line-height:1.5}
+.credit{font-size:12px;color:var(--muted);margin-top:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:13px 22px;border-radius:12px;font-weight:600;font-size:15px;transition:.18s}
+.btn.primary{background:var(--cy);color:#000;box-shadow:0 0 22px var(--cy-dim)}
+.btn.ghost{border:1px solid var(--line);background:var(--card2)}
+.btn.danger{border:1px solid var(--red);color:var(--red);background:transparent}
+.btn:active{transform:scale(.97)}
+.row{display:flex;gap:10px;width:100%}
+.row>.btn{flex:1}
+
+/* ---------- Auth ---------- */
+#auth{position:fixed;inset:0;z-index:90;background:#000;display:flex;flex-direction:column;
+  justify-content:center;padding:28px;gap:14px;max-width:420px;margin:0 auto}
+#auth h2{margin:0;font-size:24px}
+.auth-tabs{display:flex;gap:8px;margin-bottom:4px}
+.auth-tabs button{flex:1;padding:10px;border-radius:10px;background:var(--card2);color:var(--muted)}
+.auth-tabs button.active{background:var(--cy);color:#000;font-weight:700}
+#authMsg{font-size:13px;min-height:18px;color:var(--muted)}
+#authMsg.err{color:var(--red)}
+#authMsg.ok{color:var(--green)}
+
+/* ---------- Header / Nav ---------- */
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px;
+  position:sticky;top:0;background:rgba(0,0,0,.86);backdrop-filter:blur(12px);z-index:20}
+.h-left{display:flex;align-items:center;gap:10px}
+.h-logo{font-weight:800;font-size:20px;letter-spacing:.3px}
+.h-logo span{color:var(--cy)}
+.icon-btn{width:38px;height:38px;border-radius:50%;background:var(--card2);
+  display:grid;place-items:center;font-size:17px;border:1px solid var(--line)}
+.icon-btn:active{background:var(--cy-dim)}
+.avatar-sm{width:38px;height:38px;border-radius:50%;object-fit:cover;border:1.5px solid var(--cy)}
+.avatar-fallback{width:38px;height:38px;border-radius:50%;background:var(--cy-dim);
+  display:grid;place-items:center;font-weight:700;color:var(--cy);font-size:14px}
+main{flex:1;overflow-y:auto;padding:0 16px 96px;scroll-behavior:smooth}
+.page{display:none;animation:pageIn .22s ease}
+.page.active{display:block}
+@keyframes pageIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.section-title{font-size:20px;font-weight:700;margin:18px 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:12px}
+.muted{color:var(--muted);font-size:13px}
+
+/* ---------- Bottom Nav ---------- */
+nav#bottom{position:fixed;bottom:0;left:0;right:0;max-width:560px;margin:0 auto;
+  display:grid;grid-template-columns:repeat(4,1fr);background:rgba(8,8,10,.96);
+  border-top:1px solid var(--line);padding:8px 0 calc(8px + var(--safe));z-index:30}
+nav#bottom button{display:flex;flex-direction:column;align-items:center;gap:3px;
+  font-size:10px;color:var(--muted);padding:6px 0;transition:.15s}
+nav#bottom button.active{color:var(--cy)}
+nav#bottom button.active .nav-ico{filter:drop-shadow(0 0 6px var(--cy))}
+.nav-ico{font-size:20px;line-height:1}
+
+/* ---------- Timer ---------- */
+#timeBig{font-size:clamp(52px,15vw,80px);font-weight:800;text-align:center;margin:18px 0 4px;
+  letter-spacing:1px;transition:color .2s}
+#timeBig.holding{color:var(--cy)}
+#timeBig.inspection{color:#ffb020}
+#holdHint{text-align:center;color:var(--muted);font-size:13px;margin-bottom:12px}
+.scramble{font-family:ui-monospace,monospace;font-size:14px;line-height:1.6;
+  background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px;
+  word-break:break-word;color:#d6d6de}
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.stat{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font-size:15px;color:var(--cy);margin-top:2px}
+.stat span{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.solve-item{display:flex;justify-content:space-between;align-items:center;padding:10px 0;
+  border-bottom:1px solid var(--line);font-size:14px}
+.solve-item:last-child{border-bottom:0}
+
+/* ---------- Solve page ---------- */
+.cube-wrap{display:grid;place-items:center;margin:12px 0}
+#cube3d{width:240px;height:240px;perspective:900px;touch-action:none}
+#cube3d .scene{width:100%;height:100%;position:relative;transform-style:preserve-3d;
+  transform:rotateX(-25deg) rotateY(-35deg);transition:transform .12s}
+.face{position:absolute;width:120px;height:120px;display:grid;grid-template-columns:repeat(3,1fr);
+  gap:2px;padding:2px;background:#111;border-radius:6px;left:60px;top:60px;
+  backface-visibility:hidden}
+.face .cell{border-radius:3px;background:#222;transition:background .1s}
+.face.U{transform:rotateX(90deg) translateZ(60px)}
+.face.D{transform:rotateX(-90deg) translateZ(60px)}
+.face.F{transform:translateZ(60px)}
+.face.B{transform:rotateY(180deg) translateZ(60px)}
+.face.L{transform:rotateY(-90deg) translateZ(60px)}
+.face.R{transform:rotateY(90deg) translateZ(60px)}
+.solve-controls{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0}
+.solve-controls .btn{padding:9px 14px;font-size:13px}
+.move-list{display:flex;gap:6px;overflow-x:auto;padding:6px 0}
+.move-chip{background:var(--card2);border:1px solid var(--line);border-radius:8px;
+  padding:6px 10px;font-family:ui-monospace,monospace;font-size:13px;white-space:nowrap}
+.move-chip.current{border-color:var(--cy);color:var(--cy)}
+
+/* ---------- Learn ---------- */
+.lesson-step{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  padding:14px;margin-bottom:10px}
+.lesson-step h4{margin:0 0 6px;font-size:15px}
+.lesson-step .alg{font-family:ui-monospace,monospace;color:var(--cy);font-size:13px;
+  background:var(--cy-dim);padding:6px 8px;border-radius:8px;display:inline-block;margin-top:6px}
+
+/* ---------- Patterns ---------- */
+.pattern-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.pattern-card{background:var(--card2);border:1px solid var(--line);border-radius:12px;
+  padding:12px;text-align:left}
+.pattern-card b{display:block;font-size:13px;margin-bottom:4px}
+.pattern-card code{font-size:11px;color:var(--muted);word-break:break-all}
+
+/* ---------- Chat ---------- */
+#chatList{display:flex;flex-direction:column;gap:10px;padding:8px 0}
+.msg{display:flex;gap:8px;align-items:flex-start}
+.msg .av{width:32px;height:32px;border-radius:50%;object-fit:cover;flex:none}
+.msg .av-fb{width:32px;height:32px;border-radius:50%;background:var(--cy-dim);
+  display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--cy);flex:none}
+.msg-body{background:var(--card);border:1px solid var(--line);border-radius:0 12px 12px 12px;
+  padding:7px 10px;max-width:82%}
+.msg-head{display:flex;gap:6px;align-items:center;font-size:11px;margin-bottom:2px}
+.msg-name{font-weight:600;color:#cfcfe0}
+.msg-name.owner{color:var(--cy)}
+.badge-owner{background:var(--cy);color:#000;font-size:8px;font-weight:800;
+  padding:1px 5px;border-radius:4px;letter-spacing:.3px}
+.msg-time{color:var(--muted);font-size:10px}
+.msg-text{font-size:14px;line-height:1.4;word-break:break-word}
+.msg.self{margin-left:auto;flex-direction:row-reverse}
+.msg.self .msg-body{border-radius:12px 0 12px 12px;background:var(--cy-dim);border-color:rgba(0,240,255,.25)}
+.chat-input-bar{position:fixed;bottom:calc(64px + var(--safe));left:0;right:0;max-width:560px;
+  margin:0 auto;display:flex;gap:8px;padding:8px 12px;background:rgba(0,0,0,.92);
+  backdrop-filter:blur(10px);border-top:1px solid var(--line);z-index:25}
+#chatInput{flex:1}
+.chat-input-bar .btn{padding:10px 16px}
+
+/* ---------- Profile / Settings ---------- */
+.prof-hero{display:flex;flex-direction:column;align-items:center;gap:8px;padding:22px 0}
+.prof-hero img,.prof-hero .big-fb{width:84px;height:84px;border-radius:50%;object-fit:cover;
+  border:2px solid var(--cy);box-shadow:0 0 26px var(--cy-dim)}
+.prof-hero .big-fb{display:grid;place-items:center;font-size:28px;font-weight:800;color:var(--cy);background:var(--cy-dim)}
+.prof-name{font-size:20px;font-weight:700;display:flex;align-items:center;gap:6px}
+.owner-crown{font-size:15px;color:var(--cy)}
+.setting-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;
+  border-bottom:1px solid var(--line);font-size:14px}
+.setting-row:last-child{border-bottom:0}
+.switch{width:46px;height:26px;border-radius:13px;background:var(--line);position:relative;transition:.2s;flex:none}
+.switch.on{background:var(--cy)}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;
+  border-radius:50%;background:#fff;transition:.2s}
+.switch.on::after{left:23px;background:#000}
+
+/* ---------- Admin ---------- */
+.admin-user{display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}
+.admin-user:last-child{border-bottom:0}
+#adminStats .stat b{font-size:18px}
+
+/* ---------- Toast ---------- */
+#toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--card2);border:1px solid var(--cy);color:#fff;padding:10px 18px;
+  border-radius:12px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:200;
+  max-width:80%;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ---------- Spinner ---------- */
+.spinner{width:26px;height:26px;border:3px solid var(--line);border-top-color:var(--cy);
+  border-radius:50%;animation:sp .7s linear infinite;margin:14px auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+@media (orientation:landscape) and (max-height:500px){
+  #timeBig{font-size:56px;margin:6px 0}
+  .cube-wrap{margin:4px 0}
+  #cube3d{width:170px;height:170px}
+  .face{width:90px;height:90px;left:40px;top:40px}
+  .face.U{transform:rotateX(90deg) translateZ(45px)}
+  .face.D{transform:rotateX(-90deg) translateZ(45px)}
+  .face.F{transform:translateZ(45px)}
+  .face.B{transform:rotateY(180deg) translateZ(45px)}
+  .face.L{transform:rotateY(-90deg) translateZ(45px)}
+  .face.R{transform:rotateY(90deg) translateZ(45px)}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= INTRO ================= -->
+<div id="intro">
+  <div class="logo-cube"><div class="cube3d">
+    <div></div><div></div><div></div><div></div><div></div><div></div>
+  </div></div>
+  <div class="brand">Cube<span>X</span></div>
+  <p class="tag">A premium speedcubing PWA — solve, train, learn and connect.</p>
+  <div class="row" style="max-width:320px">
+    <button class="btn primary" id="introLogin">Login</button>
+    <button class="btn ghost" id="introSignup">Sign Up</button>
+  </div>
+  <div class="credit">Developed by <b>Shinzu</b></div>
+</div>
+
+<!-- ================= AUTH ================= -->
+<div id="auth" class="hidden">
+  <h2 id="authTitle">Welcome back</h2>
+  <div class="auth-tabs">
+    <button id="tabLogin" class="active">Login</button>
+    <button id="tabSignup">Sign Up</button>
+  </div>
+  <input id="authEmail" type="email" placeholder="Email" autocomplete="email">
+  <input id="authPass" type="password" placeholder="Password (min 8 chars)" autocomplete="current-password">
+  <input id="authUser" class="hidden" type="text" placeholder="Username (3–20 chars, unique)" autocomplete="username">
+  <div id="authMsg"></div>
+  <button class="btn primary" id="authSubmit">Login</button>
+  <button class="btn ghost" id="authForgot">Forgot password?</button>
+  <button class="btn ghost" id="authBack">← Back</button>
+</div>
+
+<!-- ================= APP SHELL ================= -->
+<div id="app" class="hidden" style="display:flex;flex-direction:column;flex:1">
+  <header>
+    <div class="h-left">
+      <div class="h-logo">Cube<span>X</span></div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="icon-btn" id="btnSettings" title="Settings">⚙</button>
+      <button id="btnProfile" title="Profile"><span id="hdrAvatar"></span></button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ========== SOLVE ========== -->
+    <section id="page-solve" class="page active">
+      <div class="section-title">Solve</div>
+      <div class="cube-wrap"><div id="cube3d"><div class="scene" id="cubeScene"></div></div></div>
+      <div class="solve-controls">
+        <button class="btn ghost" id="scrambleBtn">Scramble</button>
+        <button class="btn ghost" id="resetBtn">Reset</button>
+        <button class="btn primary" id="solveBtn">Solve</button>
+      </div>
+      <div class="move-list" id="moveList"></div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn ghost" id="prevMove">◀ Prev</button>
+        <button class="btn ghost" id="nextMove">Next ▶</button>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <div class="muted">Use the colour pickers below to customise the cube faces. The solver reads the actual cube state, not a simulation.</div>
+        <div id="colorPickers" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px"></div>
+      </div>
+    </section>
+
+    <!-- ========== TIMER ========== -->
+    <section id="page-timer" class="page">
+      <div class="section-title">Timer</div>
+      <div id="timeBig" class="mono">0.000</div>
+      <div id="holdHint">Hold anywhere (or Space) to start · Release to stop</div>
+      <div class="scramble" id="scrambleText">Generating scramble…</div>
+      <button class="btn ghost" id="newScramble" style="margin-top:8px;width:100%">New Scramble</button>
+      <div class="stat-grid" id="timerStats"></div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <b style="font-size:14px">Solve history</b>
+          <button class="btn ghost" id="clearSolves" style="padding:6px 12px;font-size:12px">Clear</button>
+        </div>
+        <div id="solveHistory"></div>
+      </div>
+    </section>
+
+    <!-- ========== LEARN ========== -->
+    <section id="page-learn" class="page">
+      <div class="section-title">Learn</div>
+      <div id="lessonList"></div>
+    </section>
+
+    <!-- ========== PATTERNS ========== -->
+    <section id="page-patterns" class="page">
+      <div class="section-title">Patterns</div>
+      <div class="pattern-grid" id="patternGrid"></div>
+      <div class="card" style="margin-top:12px">
+        <b style="font-size:14px">Save custom pattern</b>
+        <input id="patName" placeholder="Pattern name" style="margin:8px 0">
+        <input id="patAlg" placeholder="Algorithm (e.g. R U R' U')" style="margin-bottom:8px">
+        <button class="btn primary" id="savePattern" style="width:100%">Save pattern</button>
+      </div>
+    </section>
+
+    <!-- ========== CHAT ========== -->
+    <section id="page-chat" class="page">
+      <div class="section-title">Community Chat</div>
+      <div class="muted" style="margin-bottom:6px">Global room · <span id="onlineCount">–</span> online</div>
+      <div id="chatList"></div>
+    </section>
+
+    <!-- ========== PROFILE ========== -->
+    <section id="page-profile" class="page">
+      <div class="prof-hero">
+        <span id="profAvatar"></span>
+        <div class="prof-name"><span id="profName">—</span><span id="profBadges"></span></div>
+        <div class="muted mono" id="profUid" style="font-size:11px"></div>
+        <div class="muted" id="profJoined"></div>
+        <button class="btn ghost" id="editProfileBtn" style="margin-top:6px">Edit Profile</button>
+      </div>
+      <div class="stat-grid" id="profStats"></div>
+      <div class="card">
+        <b style="font-size:14px">Recent solves</b>
+        <div id="profHistory"></div>
+      </div>
+      <button class="btn danger" id="logoutBtn" style="width:100%;margin:12px 0">Logout</button>
+    </section>
+
+    <!-- ========== SETTINGS ========== -->
+    <section id="page-settings" class="page">
+      <div class="section-title">Settings</div>
+      <div class="card">
+        <div class="setting-row"><span>Inspection timer (15s)</span><button class="switch" id="setInspection"></button></div>
+        <div class="setting-row"><span>Sound</span><button class="switch on" id="setSound"></button></div>
+        <div class="setting-row"><span>Vibration</span><button class="switch on" id="setVibrate"></button></div>
+        <div class="setting-row"><span>Theme</span><span class="muted">AMOLED Black</span></div>
+        <div class="setting-row"><span>Cloud sync</span><span class="muted" id="syncStatus">Ready</span></div>
+      </div>
+      <div class="card">
+        <b style="font-size:14px">Notifications</b>
+        <div class="setting-row"><span>Chat notifications</span><button class="switch on" id="setNotifChat"></button></div>
+        <div class="setting-row"><span>Announcements</span><button class="switch on" id="setNotifAnn"></button></div>
+        <button class="btn ghost" id="enablePush" style="width:100%;margin-top:10px">Enable push notifications</button>
+      </div>
+      <div class="card">
+        <b style="font-size:14px">Account</b>
+        <div class="muted" id="setEmail" style="margin-top:6px"></div>
+        <button class="btn ghost" id="changePassBtn" style="width:100%;margin-top:10px">Change password</button>
+      </div>
+      <div class="card" id="adminCard" style="display:none">
+        <b style="font-size:14px;color:var(--cy)">Owner Dashboard</b>
+        <div class="stat-grid" id="adminStats" style="margin-top:8px"></div>
+        <div id="adminUsers"></div>
+        <div id="adminReports"></div>
+      </div>
+      <div class="card">
+        <b style="font-size:14px">About CubeX</b>
+        <p class="muted" style="line-height:1.6;margin:8px 0">
+          CubeX — developed by <b style="color:#fff">Shinzu</b>.<br>
+          “CubeX is built for cubers who want to improve, compete and connect.”<br><br>
+          Please support FuriesShinzu on TikTok!<br>
+          Version 1.0.0 · PWA · Supabase backend
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <div class="chat-input-bar hidden" id="chatBar">
+    <input id="chatInput" placeholder="Message the community…" maxlength="500">
+    <button class="btn primary" id="chatSend">Send</button>
+  </div>
+
+  <nav id="bottom">
+    <button data-page="solve" class="active"><span class="nav-ico">🧩</span>Solve</button>
+    <button data-page="timer"><span class="nav-ico">⏱</span>Timer</button>
+    <button data-page="learn"><span class="nav-ico">📘</span>Learn</button>
+    <button data-page="patterns"><span class="nav-ico">🎨</span>Patterns</button>
+  </nav>
+</div>
+
+<div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/cubejs@1.3.2/lib/cube.min.js"></script>
+<script>
+/* =========================================================
+   CubeX — application logic
+   ========================================================= */
+'use strict';
+
+/* ---------- 0. CONFIG ---------- */
+const SUPABASE_URL = 'YOUR_SUPABASE_URL';      // ← replace
+const SUPABASE_ANON = 'YOUR_SUPABASE_ANON_KEY'; // ← replace
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+
+const OWNER_USERNAME = 'Shinzu';
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const now = () => Date.now();
+const fmtMs = ms => (ms/1000).toFixed(3);
+const fmtDate = ts => ts ? new Date(ts).toLocaleDateString() : '—';
+
+/* ---------- 1. STATE ---------- */
+let me = null;              // auth user
+let profile = null;         // profiles row
+let solves = [];            // solve objects
+let customPatterns = [];
+let chatChannel = null;
+let unread = 0;
+
+const DEFAULTS = { inspection:false, sound:true, vibrate:true, notifChat:true, notifAnn:true };
+let settings = { ...DEFAULTS };
+
+/* ---------- 2. TOAST ---------- */
+let toastTimer;
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+/* ---------- 3. AUTH ---------- */
+function showAuth(mode='login'){
+  $('#auth').classList.remove('hidden');
+  $('#intro').classList.add('hidden');
+  setAuthMode(mode);
+}
+function setAuthMode(mode){
+  $('#tabLogin').classList.toggle('active', mode==='login');
+  $('#tabSignup').classList.toggle('active', mode==='signup');
+  $('#authTitle').textContent = mode==='login' ? 'Welcome back' : 'Create your account';
+  $('#authUser').classList.toggle('hidden', mode==='login');
+  $('#authSubmit').textContent = mode==='login' ? 'Login' : 'Sign Up';
+  $('#authMsg').textContent = '';
+  $('#authMsg').className = '';
+}
+$('#introLogin').onclick = ()=>showAuth('login');
+$('#introSignup').onclick = ()=>showAuth('signup');
+$('#authBack').onclick = ()=>{ $('#auth').classList.add('hidden'); $('#intro').classList.remove('hidden'); };
+$('#tabLogin').onclick = ()=>setAuthMode('login');
+$('#tabSignup').onclick = ()=>setAuthMode('signup');
+
+function validEmail(e){ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e); }
+function validUsername(u){ return /^[A-Za-z0-9_]{3,20}$/.test(u); }
+
+async function doAuth(){
+  const mode = $('#tabLogin').classList.contains('active') ? 'login' : 'signup';
+  const email = $('#authEmail').value.trim();
+  const pass  = $('#authPass').value;
+  const user  = $('#authUser').value.trim();
+  const msg = $('#authMsg'); msg.className='';
+
+  if(!validEmail(email)) return (msg.textContent='Enter a valid email.', msg.className='err');
+  if(pass.length < 8)    return (msg.textContent='Password must be at least 8 characters.', msg.className='err');
+
+  if(mode==='signup'){
+    if(!validUsername(user)) return (msg.textContent='Username: 3–20 letters/numbers/underscore.', msg.className='err');
+    msg.textContent='Creating account…';
+    const { data, error } = await sb.auth.signUp({ email, password: pass, options:{ data:{ username:user } } });
+    if(error) return (msg.textContent=error.message, msg.className='err');
+
+    // The database trigger creates the profile. If the user is immediately logged in (email confirm off):
+    if(data.user){
+      await sb.auth.signInWithPassword({ email, password: pass }).catch(()=>{});
+      // Claim owner slot — database function is race-safe.
+      await sb.rpc('claim_owner', { uname: user }).catch(()=>{});
+      msg.textContent='Account created — check your email if confirmation is required.';
+      msg.className='ok';
+      setTimeout(()=>location.reload(), 900);
+    } else {
+      msg.textContent='Check your email to confirm your account.';
+      msg.className='ok';
+    }
+  } else {
+    msg.textContent='Signing in…';
+    const { error } = await sb.auth.signInWithPassword({ email, password: pass });
+    if(error) return (msg.textContent=error.message, msg.className='err');
+    msg.textContent='Signed in.'; msg.className='ok';
+    setTimeout(()=>location.reload(), 400);
+  }
+}
+$('#authSubmit').onclick = doAuth;
+
+$('#authForgot').onclick = async ()=>{
+  const email = $('#authEmail').value.trim();
+  if(!validEmail(email)) return toast('Enter your email first.');
+  const { error } = await sb.auth.resetPasswordForEmail(email, {
+    redirectTo: location.origin + location.pathname
+  });
+  toast(error ? error.message : 'Password reset email sent.');
+};
+
+/* ---------- 4. BOOT ---------- */
+async function boot(){
+  const { data:{ session } } = await sb.auth.getSession();
+  if(!session){ $('#intro').classList.remove('hidden'); return; }
+  me = session.user;
+  await loadProfile();
+  await loadSolves();
+  await loadPatterns();
+  await loadSettings();
+  startApp();
+  sb.auth.onAuthStateChange((_e, s)=>{ if(!s) location.reload(); });
+}
+
+async function loadProfile(){
+  const { data, error } = await sb.from('profiles').select('*').eq('id', me.id).single();
+  if(error){ console.error(error); return; }
+  profile = data;
+  if(profile.username === OWNER_USERNAME && profile.role !== 'owner'){
+    // Safety: if DB says this is Shinzu but role missing, do nothing client-side.
+  }
+}
+function isOwner(){ return profile?.role === 'owner'; }
+
+async function loadSolves(){
+  const { data } = await sb.from('solves').select('*').eq('user_id', me.id).order('created_at',{ascending:false});
+  solves = data || [];
+}
+async function loadPatterns(){
+  const { data } = await sb.from('patterns').select('*').eq('user_id', me.id).order('created_at',{ascending:false});
+  customPatterns = data || [];
+}
+async function loadSettings(){
+  const { data } = await sb.from('user_settings').select('*').eq('user_id', me.id).maybeSingle();
+  if(data) settings = { ...DEFAULTS, ...data };
+  applySwitches();
+}
+
+/* ---------- 5. START APP ---------- */
+function startApp(){
+  $('#intro').classList.add('hidden');
+  $('#app').classList.remove('hidden');
+  renderHeaderAvatar();
+  buildCube();
+  buildLessons();
+  buildPatterns();
+  buildTimerStats();
+  renderSolveHistory();
+  renderProfile();
+  syncSettingsToUI();
+  setupNav();
+  setupTimer();
+  setupChat();
+  setupSolvePage();
+  setupSettings();
+  if(isOwner()){ $('#adminCard').style.display='block'; loadAdmin(); }
+  loadScramble();
+}
+
+function renderHeaderAvatar(){
+  const el = $('#hdrAvatar');
+  if(profile?.avatar_url) el.innerHTML = `<img class="avatar-sm" src="${esc(profile.avatar_url)}" alt="">`;
+  else el.innerHTML = `<span class="avatar-fallback">${esc((profile?.username||'?')[0].toUpperCase())}</span>`;
+}
+
+/* ---------- 6. NAV ---------- */
+function setupNav(){
+  $$('#bottom button').forEach(b=>{
+    b.onclick = ()=>navigate(b.dataset.page);
+  });
+  $('#btnProfile').onclick = ()=>navigate('profile');
+  $('#btnSettings').onclick = ()=>navigate('settings');
+}
+function navigate(page){
+  $$('.page').forEach(p=>p.classList.remove('active'));
+  const el = $('#page-'+page);
+  if(el) el.classList.add('active');
+  $$('#bottom button').forEach(b=>b.classList.toggle('active', b.dataset.page===page));
+  $('#chatBar').classList.toggle('hidden', page!=='chat');
+  if(page==='chat'){ unread=0; renderChatBadge(); }
+}
+function renderChatBadge(){
+  // simple title notification
+  document.title = unread ? `(${unread}) CubeX` : 'CubeX — Premium Speedcubing PWA';
+}
+
+/* ---------- 7. CUBE MODEL (UI) ---------- */
+const COLORS = {U:'#ffffff', D:'#ffd500', F:'#00c853', B:'#2962ff', L:'#ff6d00', R:'#d50000'};
+const FACE_ORDER = ['U','D','F','B','L','R'];
+const FACE_NAMES = {U:'Up', D:'Down', F:'Front', B:'Back', L:'Left', R:'Right'};
+let uiState = { U:Array(9).fill('U'), D:Array(9).fill('D'), F:Array(9).fill('F'),
+                B:Array(9).fill('B'), L:Array(9).fill('L'), R:Array(9).fill('R') };
+let solverCube = new Cube();
+
+function buildCube(){
+  const scene = $('#cubeScene'); scene.innerHTML='';
+  FACE_ORDER.forEach(f=>{
+    const d = document.createElement('div');
+    d.className = 'face '+f;
+    for(let i=0;i<9;i++){
+      const c=document.createElement('div'); c.className='cell'; c.dataset.face=f; c.dataset.idx=i;
+      c.style.background = COLORS[uiState[f][i]];
+      c.onclick = ()=>cycleColor(f,i);
+      d.appendChild(c);
+    }
+    scene.appendChild(d);
+  });
+}
+function cycleColor(face, idx){
+  const keys = Object.keys(COLORS);
+  const cur = uiState[face][idx];
+  const next = keys[(keys.indexOf(cur)+1)%keys.length];
+  uiState[face][idx] = next;
+  const cell = $(`.face.${face} .cell[data-idx="${idx}"]`);
+  if(cell) cell.style.background = COLORS[next];
+  // Reset solver cube to “unknown” — we will build from state when solving.
+  solverCube = null;
+}
+function uiStateToFacelets(){
+  // cubejs facelet order: U L F R B D (each 9). We store U D F B L R.
+  const map = {U:'U', L:'L', F:'F', R:'R', B:'B', D:'D'};
+  const order = ['U','L','F','R','B','D'];
+  let s='';
+  order.forEach(f=>{
+    s += uiState[f].join('');
+  });
+  return s;
+}
+function resetCubeUI(){
+  FACE_ORDER.forEach(f=>{ uiState[f] = Array(9).fill(f); });
+  buildCube();
+  solverCube = new Cube();
+  $('#moveList').innerHTML='';
+}
+function applyMovesToUI(moves){
+  if(!solverCube) solverCube = new Cube(uiStateToFacelets());
+  solverCube.move(moves);
+  const f = solverCube.asString();
+  // cubejs string order: U L F R B D. Map back.
+  const order = ['U','L','F','R','B','D'];
+  order.forEach((face, fi)=>{
+    uiState[face] = f.slice(fi*9, fi*9+9).split('');
+  });
+  buildCube();
+}
+
+/* ---------- 8. SOLVE PAGE ---------- */
+let currentSolution = [];
+let solIndex = 0;
+
+function setupSolvePage(){
+  $('#scrambleBtn').onclick = ()=>{
+    resetCubeUI();
+    const alg = new Cube().randomize().solution || solverCube.solution;
+    // Cube.randomize() returns the cube; use its move sequence via Cube.inverse? Simpler:
+    const c = new Cube(); c.randomize();
+    const scramble = c.solution || '';
+    applyMovesToUI(scramble);
+    toast('Scrambled: '+ (scramble || 'random state'));
+  };
+  $('#resetBtn').onclick = resetCubeUI;
+  $('#solveBtn').onclick = solveCurrentState;
+  $('#prevMove').onclick = ()=>{ if(solIndex>0){ solIndex--; renderMoveList(); } };
+  $('#nextMove').onclick = ()=>{ if(solIndex<currentSolution.length-1){ solIndex++; renderMoveList(); } };
+
+  // colour picker legend
+  const cp = $('#colorPickers');
+  cp.innerHTML = FACE_ORDER.map(f=>`
+    <div style="display:flex;align-items:center;gap:6px;font-size:12px">
+      <span style="width:14px;height:14px;border-radius:3px;background:${COLORS[f]};display:inline-block"></span>${FACE_NAMES[f]}
+    </div>`).join('');
+}
+
+async function solveCurrentState(){
+  const facelets = uiStateToFacelets();
+  // Validate: each colour 9 times
+  const counts = {};
+  for(const ch of facelets) counts[ch]=(counts[ch]||0)+1;
+  const bad = Object.keys(COLORS).some(k=>counts[k]!==9) || Object.keys(counts).some(k=>!COLORS[k]);
+  if(bad) return toast('Invalid cube: each of the 6 colours must appear exactly 9 times.');
+
+  try{
+    const cube = Cube.fromString(facelets);
+    const sol = cube.solve();
+    currentSolution = (sol||'').trim().split(/\s+/).filter(Boolean);
+    solIndex = 0;
+    renderMoveList();
+    toast(currentSolution.length ? `Solution: ${currentSolution.length} moves` : 'Already solved.');
+  }catch(e){
+    toast('Unsolvable state — check the colours.');
+  }
+}
+function renderMoveList(){
+  $('#moveList').innerHTML = currentSolution.map((m,i)=>
+    `<span class="move-chip ${i===solIndex?'current':''}">${esc(m)}</span>`).join('');
+}
+
+/* ---------- 9. TIMER ---------- */
+const T = { running:false, start:0, raf:null, inspect:false, inspectLeft:0, holding:false, holdTimer:null };
+let scramble = '';
+
+function loadScramble(){
+  const c = new Cube(); c.randomize();
+  scramble = c.solution || generateSimpleScramble();
+  $('#scrambleText').textContent = scramble;
+}
+function generateSimpleScramble(){
+  const moves=['U','D','L','R','F','B']; const mods=['',"'",'2'];
+  const out=[]; let last='';
+  for(let i=0;i<20;i++){ let m; do{ m=moves[Math.floor(Math.random()*6)]; }while(m===last); last=m;
+    out.push(m+mods[Math.floor(Math.random()*3)]); }
+  return out.join(' ');
+}
+function setupTimer(){
+  const big = $('#timeBig');
+  const startHold = ()=>{
+    if(T.running) return;
+    T.holding = true;
+    big.classList.add('holding');
+    T.holdTimer = setTimeout(()=>{
+      if(!T.holding) return;
+      big.classList.remove('holding');
+      if(settings.inspection && !T.inspect){
+        T.inspect = true; T.inspectLeft = 15;
+        big.classList.add('inspection');
+        countdownInspection();
+      } else {
+        beginRun();
+      }
+    }, 350);
+  };
+  const endHold = ()=>{
+    if(T.running){ stopRun(); return; }
+    T.holding = false;
+    clearTimeout(T.holdTimer);
+    big.classList.remove('holding');
+    if(T.inspect){ // cancel inspection by tapping? keep simple: start run on release after inspection
+      T.inspect=false; big.classList.remove('inspection');
+    }
+  };
+  const target = $('#page-timer');
+  target.addEventListener('touchstart', e=>{ e.preventDefault(); startHold(); }, {passive:false});
+  target.addEventListener('touchend', e=>{ e.preventDefault(); endHold(); }, {passive:false});
+  target.addEventListener('mousedown', startHold);
+  target.addEventListener('mouseup', endHold);
+  window.addEventListener('keydown', e=>{
+    if(e.code==='Space'){ e.preventDefault(); if(!T.running && !T.holding) startHold(); }
+  });
+  window.addEventListener('keyup', e=>{
+    if(e.code==='Space'){ e.preventDefault(); endHold(); }
+  });
+  $('#newScramble').onclick = ()=>{ loadScramble(); };
+  $('#clearSolves').onclick = clearSolves;
+}
+function countdownInspection(){
+  const big=$('#timeBig');
+  big.textContent = T.inspectLeft.toFixed(0);
+  if(T.inspectLeft<=0){ T.inspect=false; big.classList.remove('inspection'); beginRun(); return; }
+  T.inspectLeft--;
+  setTimeout(countdownInspection, 1000);
+}
+function beginRun(){
+  T.running = true; T.start = performance.now();
+  const big = $('#timeBig'); big.textContent='0.000';
+  const tick=()=>{
+    if(!T.running) return;
+    big.textContent = fmtMs(performance.now()-T.start);
+    T.raf = requestAnimationFrame(tick);
+  };
+  tick();
+}
+async function stopRun(){
+  if(!T.running) return;
+  T.running=false; cancelAnimationFrame(T.raf);
+  const ms = performance.now()-T.start;
+  const big=$('#timeBig'); big.textContent = fmtMs(ms);
+  if(settings.vibrate && navigator.vibrate) navigator.vibrate(60);
+  if(settings.sound) beep();
+  const solve = { user_id: me.id, ms: Math.round(ms), scramble, created_at: new Date().toISOString() };
+  solves.unshift(solve);
+  renderTimerStats(); renderSolveHistory(); renderProfile();
+  const { error } = await sb.from('solves').insert(solve);
+  if(error){ toast('Saved locally — cloud sync failed.'); }
+  loadScramble();
+}
+function beep(){
+  try{
+    const ctx = new (window.AudioContext||window.webkitAudioContext)();
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value=880; g.gain.value=.06; o.connect(g); g.connect(ctx.destination);
+    o.start(); o.stop(ctx.currentTime+.08);
+  }catch(e){}
+}
+function bestSingle(){ return solves.length ? Math.min(...solves.map(s=>s.ms)) : null; }
+function avgN(n){
+  const arr = solves.slice(0,n).map(s=>s.ms);
+  if(arr.length<n) return null;
+  const sorted=[...arr].sort((a,b)=>a-b);
+  const trimmed = sorted.slice(1,-1);
+  return Math.round(trimmed.reduce((a,b)=>a+b,0)/trimmed.length);
+}
+function renderTimerStats(){
+  $('#timerStats').innerHTML = `
+    <div class="stat"><span>Best</span><b>${bestSingle()?fmtMs(bestSingle()):'—'}</b></div>
+    <div class="stat"><span>Ao5</span><b>${avgN(5)?fmtMs(avgN(5)):'—'}</b></div>
+    <div class="stat"><span>Ao12</span><b>${avgN(12)?fmtMs(avgN(12)):'—'}</b></div>`;
+}
+function renderSolveHistory(){
+  const el = $('#solveHistory');
+  if(!solves.length){ el.innerHTML='<div class="muted" style="padding:10px 0">No solves yet.</div>'; return; }
+  el.innerHTML = solves.slice(0,12).map((s,i)=>`
+    <div class="solve-item">
+      <span class="muted">#${solves.length-i}</span>
+      <span class="mono">${fmtMs(s.ms)}</span>
+      <button data-del="${s.id||''}" style="color:var(--red);font-size:12px">✕</button>
+    </div>`).join('');
+  el.querySelectorAll('[data-del]').forEach(b=>{
+    b.onclick = async ()=>{
+      const id = b.dataset.del;
+      solves = solves.filter(x=>String(x.id)!==id);
+      renderSolveHistory(); renderTimerStats(); renderProfile();
+      if(id) await sb.from('solves').delete().eq('id', id);
+    };
+  });
+}
+async function clearSolves(){
+  solves=[]; renderSolveHistory(); renderTimerStats(); renderProfile();
+  await sb.from('solves').delete().eq('user_id', me.id);
+}
+
+/* ---------- 10. LEARN ---------- */
+const LESSONS = [
+  {t:'1 · White Cross', d:'Build a white cross on the U face. Match each white edge with its centre colour on the side faces.', a:"F R U R' U' F'"},
+  {t:'2 · White Corners', d:'Insert the four white corners using the basic corner-insert trigger.', a:"R U R' U'"},
+  {t:'3 · Middle Layer', d:'Insert the four middle-layer edges with the standard right and left insert.', a:"U R U' R' U' F' U F"},
+  {t:'4 · Yellow Cross', d:'Orient the yellow edges on the D face. Apply the line/L algorithm.', a:"F R U R' U' F'"},
+  {t:'5 · Yellow Edges', d:'Permute the yellow edges so each matches its side centre.', a:"R U R' U R U2 R'"},
+  {t:'6 · Yellow Corners', d:'Position the yellow corners using the corner-permutation algorithm.', a:"U R U' L' U R' U' L"},
+  {t:'7 · Final Layer', d:'Orient the final layer corners. Repeat the trigger until all corners face down.', a:"R' D' R D"}
+];
+function buildLessons(){
+  $('#lessonList').innerHTML = LESSONS.map((l,i)=>`
+    <div class="lesson-step">
+      <h4>${esc(l.t)}</h4>
+      <div class="muted">${esc(l.d)}</div>
+      <div class="alg">${esc(l.a)}</div>
+    </div>`).join('');
+}
+
+/* ---------- 11. PATTERNS ---------- */
+const BUILTIN_PATTERNS = [
+  {name:'Checkerboard', alg:"M2 E2 S2"},
+  {name:'Cube in a Cube', alg:"F L F U' R U F2 L2 U' L' B D' B' L2 U"},
+  {name:'Six Spots', alg:"U D' R L' F B' U D'"},
+  {name:'Cross', alg:"U F B' L2 U2 L2 F' B U2 L2 U"},
+  {name:'Anaconda', alg:"L U B' U' R L' B R' F B' D R D' F'"},
+  {name:'Python', alg:"F2 R' B' U R' L F' L F' B D' R B L2"},
+  {name:'Tetris', alg:"L R F B U' D' L' R'"},
+  {name:'Union Jack', alg:"U F B' L2 U2 L2 F' B U2 L2 U"}
+];
+function buildPatterns(){
+  const grid = $('#patternGrid');
+  grid.innerHTML = BUILTIN_PATTERNS.map(p=>`
+    <div class="pattern-card">
+      <b>${esc(p.name)}</b>
+      <code>${esc(p.alg)}</code>
+      <button class="btn ghost apply-pat" data-alg="${esc(p.alg)}" style="width:100%;margin-top:8px;padding:7px;font-size:11px">Apply</button>
+    </div>`).join('') +
+    customPatterns.map(p=>`
+    <div class="pattern-card">
+      <b>${esc(p.name)}</b>
+      <code>${esc(p.alg)}</code>
+      <div style="display:flex;gap:6px;margin-top:8px">
+        <button class="btn ghost apply-pat" data-alg="${esc(p.alg)}" style="flex:1;padding:7px;font-size:11px">Apply</button>
+        <button class="btn danger del-pat" data-id="${p.id}" style="padding:7px 10px;font-size:11px">✕</button>
+      </div>
+    </div>`).join('');
+
+  grid.querySelectorAll('.apply-pat').forEach(b=>{
+    b.onclick = ()=>{ navigate('solve'); resetCubeUI(); applyMovesToUI(b.dataset.alg); toast('Pattern applied.'); };
+  });
+  grid.querySelectorAll('.del-pat').forEach(b=>{
+    b.onclick = async ()=>{
+      const id = b.dataset.id;
+      customPatterns = customPatterns.filter(p=>String(p.id)!==id);
+      await sb.from('patterns').delete().eq('id', id);
+      buildPatterns(); toast('Pattern deleted.');
+    };
+  });
+
+  $('#savePattern').onclick = async ()=>{
+    const name = $('#patName').value.trim();
+    const alg = $('#patAlg').value.trim();
+    if(!name || !alg) return toast('Enter a name and an algorithm.');
+    const row = { user_id: me.id, name, alg };
+    const { data, error } = await sb.from('patterns').insert(row).select().single();
+    if(error) return toast(error.message);
+    customPatterns.unshift(data);
+    $('#patName').value=''; $('#patAlg').value='';
+    buildPatterns(); toast('Pattern saved.');
+  };
+}
+
+/* ---------- 12. PROFILE ---------- */
+function renderProfile(){
+  const p = profile;
+  if(!p) return;
+  $('#profName').textContent = p.username;
+  $('#profUid').textContent = 'UID ' + p.id.slice(0,8);
+  $('#profJoined').textContent = 'Joined ' + fmtDate(p.created_at);
+  const badges=[];
+  if(isOwner()) badges.push('<span class="badge-owner">OWNER</span><span class="owner-crown">👑</span>');
+  $('#profBadges').innerHTML = badges.join('');
+  if(p.avatar_url) $('#profAvatar').innerHTML = `<img src="${esc(p.avatar_url)}" alt="">`;
+  else $('#profAvatar').innerHTML = `<span class="big-fb">${esc(p.username[0].toUpperCase())}</span>`;
+
+  $('#profStats').innerHTML = `
+    <div class="stat"><span>Solves</span><b>${solves.length}</b></div>
+    <div class="stat"><span>Best</span><b>${bestSingle()?fmtMs(bestSingle()):'—'}</b></div>
+    <div class="stat"><span>Ao5</span><b>${avgN(5)?fmtMs(avgN(5)):'—'}</b></div>
+    <div class="stat"><span>Ao12</span><b>${avgN(12)?fmtMs(avgN(12)):'—'}</b></div>`;
+  $('#profHistory').innerHTML = solves.slice(0,8).map(s=>
+    `<div class="solve-item"><span class="muted">${new Date(s.created_at).toLocaleDateString()}</span><span class="mono">${fmtMs(s.ms)}</span></div>`).join('') ||
+    '<div class="muted" style="padding:8px 0">No solves yet.</div>';
+
+  $('#editProfileBtn').onclick = async ()=>{
+    const newName = prompt('Username:', p.username);
+    if(newName===null) return;
+    if(!validUsername(newName)) return toast('3–20 letters/numbers/underscore.');
+    const { error } = await sb.from('profiles').update({ username:newName }).eq('id', me.id);
+    if(error) return toast(error.message);
+    profile.username = newName; renderProfile(); renderHeaderAvatar(); toast('Username updated.');
+  };
+  $('#logoutBtn').onclick = async ()=>{ await sb.auth.signOut(); location.reload(); };
+}
+
+/* ---------- 13. SETTINGS ---------- */
+function applySwitches(){
+  ['Inspection','Sound','Vibrate','NotifChat','NotifAnn'].forEach(k=>{
+    const el = $('#set'+k); if(!el) return;
+    const key = k.charAt(0).toLowerCase()+k.slice(1);
+    el.classList.toggle('on', !!settings[key]);
+  });
+}
+function syncSettingsToUI(){
+  $('#setEmail').textContent = me.email || '';
+}
+function setupSettings(){
+  const map = { setInspection:'inspection', setSound:'sound', setVibrate:'vibrate',
+                setNotifChat:'notifChat', setNotifAnn:'notifAnn' };
+  Object.entries(map).forEach(([id,key])=>{
+    const el=$('#'+id); if(!el) return;
+    el.onclick = async ()=>{
+      settings[key] = !settings[key];
+      el.classList.toggle('on', settings[key]);
+      await sb.from('user_settings').upsert({ user_id: me.id, ...settings }, { onConflict:'user_id' });
+    };
+  });
+  $('#changePassBtn').onclick = async ()=>{
+    const { error } = await sb.auth.resetPasswordForEmail(me.email, { redirectTo: location.origin + location.pathname });
+    toast(error ? error.message : 'Password reset email sent.');
+  };
+  $('#enablePush').onclick = async ()=>{
+    if(!('Notification' in window)) return toast('Notifications not supported.');
+    const perm = await Notification.requestPermission();
+    toast(perm==='granted' ? 'Push permission granted.' : 'Push permission denied.');
+  };
+}
+
+/* ---------- 14. CHAT ---------- */
+async function setupChat(){
+  const list = $('#chatList');
+  list.innerHTML='<div class="spinner"></div>';
+
+  const { data: msgs, error } = await sb.from('messages')
+    .select('*, profiles!messages_sender_id_fkey(username, avatar_url, role)')
+    .order('created_at', { ascending:true }).limit(120);
+  if(error){ list.innerHTML = '<div class="muted">Could not load chat.</div>'; return; }
+  list.innerHTML='';
+  msgs.forEach(m=>appendMessage(m));
+
+  // Realtime
+  chatChannel = sb.channel('public:global-chat')
+    .on('postgres_changes', { event:'INSERT', schema:'public', table:'messages' }, async payload=>{
+      const m = payload.new;
+      const { data } = await sb.from('profiles').select('username,avatar_url,role').eq('id', m.sender_id).single();
+      appendMessage({ ...m, profiles:data });
+      if(!$('#page-chat').classList.contains('active')){ unread++; renderChatBadge(); }
+    })
+    .on('presence', { event:'sync' }, ()=>{
+      const state = chatChannel.presenceState();
+      const n = Object.values(state).flat().length;
+      $('#onlineCount').textContent = n;
+    })
+    .subscribe(async status=>{
+      if(status==='SUBSCRIBED') await chatChannel.track({ user: profile.username, at: now() });
+    });
+
+  $('#chatSend').onclick = sendChat;
+  $('#chatInput').onkeydown = e=>{ if(e.key==='Enter') sendChat(); };
+}
+
+function appendMessage(m){
+  const list=$('#chatList');
+  const p = m.profiles || {};
+  const isSelf = m.sender_id === me.id;
+  const uname = p.username || 'user';
+  const owner = p.role === 'owner' || uname === OWNER_USERNAME;
+  const av = p.avatar_url
+    ? `<img class="av" src="${esc(p.avatar_url)}" alt="">`
+    : `<span class="av-fb">${esc(uname[0].toUpperCase())}</span>`;
+  const div = document.createElement('div');
+  div.className = 'msg' + (isSelf?' self':'');
+  div.innerHTML = `${av}
+    <div>
+      <div class="msg-head">
+        <span class="msg-name ${owner?'owner':''}">${esc(uname)}</span>
+        ${owner?'<span class="badge-owner">OWNER</span>':''}
+        <span class="msg-time">${new Date(m.created_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</span>
+      </div>
+      <div class="msg-body"><div class="msg-text">${esc(m.text)}</div></div>
+    </div>`;
+  list.appendChild(div);
+  list.scrollTop = list.scrollHeight;
+}
+
+async function sendChat(){
+  const input = $('#chatInput');
+  const text = input.value.trim();
+  if(!text) return;
+  if(text.length > 500) return toast('Message too long (max 500).');
+  input.value='';
+  const { error } = await sb.from('messages').insert({ sender_id: me.id, text });
+  if(error){ toast(error.message); input.value=text; }
+}
+
+/* ---------- 15. ADMIN ---------- */
+async function loadAdmin(){
+  const { count: userCount } = await sb.from('profiles').select('*', { count:'exact', head:true });
+  const { count: msgCount } = await sb.from('messages').select('*', { count:'exact', head:true });
+  const { count: solveCount } = await sb.from('solves').select('*', { count:'exact', head:true });
+  $('#adminStats').innerHTML = `
+    <div class="stat"><span>Users</span><b>${userCount??'—'}</b></div>
+    <div class="stat"><span>Messages</span><b>${msgCount??'—'}</b></div>
+    <div class="stat"><span>Solves</span><b>${solveCount??'—'}</b></div>`;
+
+  const { data: users } = await sb.from('profiles').select('*').order('created_at',{ascending:false}).limit(20);
+  $('#adminUsers').innerHTML = (users||[]).map(u=>`
+    <div class="admin-user">
+      <span>${esc(u.username)} ${u.role==='owner'?'👑':''}</span>
+      <button class="btn ghost" data-ban="${u.id}" style="padding:4px 10px;font-size:11px">${u.banned?'Unban':'Ban'}</button>
+    </div>`).join('');
+  $$('#adminUsers [data-ban]').forEach(b=>{
+    b.onclick = async ()=>{
+      const id=b.dataset.ban;
+      const { data } = await sb.from('profiles').select('banned').eq('id',id).single();
+      await sb.from('profiles').update({ banned: !data.banned }).eq('id', id);
+      loadAdmin(); toast('Updated.');
+    };
+  });
+
+  const { data: reports } = await sb.from('reports').select('*, messages(text)').order('created_at',{ascending:false}).limit(10);
+  $('#adminReports').innerHTML = (reports||[]).length
+    ? (reports||[]).map(r=>`<div class="admin-user"><span>${esc(r.messages?.text||'—')}</span><button class="btn danger" data-rep="${r.id}" style="padding:4px 10px;font-size:11px">Resolve</button></div>`).join('')
+    : '<div class="muted" style="padding:8px 0">No reports.</div>';
+  $$('#adminReports [data-rep]').forEach(b=>{
+    b.onclick = async ()=>{ await sb.from('reports').delete().eq('id', b.dataset.rep); loadAdmin(); toast('Resolved.'); };
+  });
+}
+
+/* ---------- 16. INIT ---------- */
+boot();
+</script>
+</body>
+</html>
