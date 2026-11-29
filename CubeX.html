@@ -405,8 +405,8 @@ nav#bottom button.active .nav-ico{filter:drop-shadow(0 0 6px var(--cy))}
 'use strict';
 
 /* ---------- 0. CONFIG ---------- */
-const SUPABASE_URL = 'YOUR_SUPABASE_URL';      // ← replace
-const SUPABASE_ANON = 'YOUR_SUPABASE_ANON_KEY'; // ← replace
+const SUPABASE_URL = 'https://iuswvakzbjcjodbhsfl.supabase.co';      // ← replace
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml1c3d2YWt6YmpjamlvZGJoc2ZpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5Mzk2MDcsImV4cCI6MjExMTUxNTYwN30.Q1GcFLOjPKyKvHQA8o-gmfGNiajj68JbYpIYHhAyQ8M'; // ← replace
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
 
 const OWNER_USERNAME = 'Shinzu';
@@ -625,7 +625,6 @@ function cycleColor(face, idx){
 }
 function uiStateToFacelets(){
   // cubejs facelet order: U L F R B D (each 9). We store U D F B L R.
-  const map = {U:'U', L:'L', F:'F', R:'R', B:'B', D:'D'};
   const order = ['U','L','F','R','B','D'];
   let s='';
   order.forEach(f=>{
@@ -658,8 +657,6 @@ let solIndex = 0;
 function setupSolvePage(){
   $('#scrambleBtn').onclick = ()=>{
     resetCubeUI();
-    const alg = new Cube().randomize().solution || solverCube.solution;
-    // Cube.randomize() returns the cube; use its move sequence via Cube.inverse? Simpler:
     const c = new Cube(); c.randomize();
     const scramble = c.solution || '';
     applyMovesToUI(scramble);
