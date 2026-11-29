@@ -405,8 +405,8 @@ nav#bottom button.active .nav-ico{filter:drop-shadow(0 0 6px var(--cy))}
 'use strict';
 
 /* ---------- 0. CONFIG ---------- */
-const SUPABASE_URL = 'https://iuswvakzbjcjodbhsfl.supabase.co';      // ← replace
-const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml1c3d2YWt6YmpjamlvZGJoc2ZpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5Mzk2MDcsImV4cCI6MjExMTUxNTYwN30.Q1GcFLOjPKyKvHQA8o-gmfGNiajj68JbYpIYHhAyQ8M'; // ← replace
+const SUPABASE_URL = 'https://iuswvakzbjcjiodbhsfi.supabase.co';
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml1c3d2YWt6YmpjamlvZGJoc2ZpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5Mzk2MDcsImV4cCI6MjExMTUxNTYwN30.Q1GcFLOjPKyKvHQA8o-gmfGNiajj68JbYpIYHhAyQ8M';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
 
 const OWNER_USERNAME = 'Shinzu';
@@ -475,10 +475,8 @@ async function doAuth(){
     const { data, error } = await sb.auth.signUp({ email, password: pass, options:{ data:{ username:user } } });
     if(error) return (msg.textContent=error.message, msg.className='err');
 
-    // The database trigger creates the profile. If the user is immediately logged in (email confirm off):
     if(data.user){
       await sb.auth.signInWithPassword({ email, password: pass }).catch(()=>{});
-      // Claim owner slot — database function is race-safe.
       await sb.rpc('claim_owner', { uname: user }).catch(()=>{});
       msg.textContent='Account created — check your email if confirmation is required.';
       msg.className='ok';
@@ -523,9 +521,6 @@ async function loadProfile(){
   const { data, error } = await sb.from('profiles').select('*').eq('id', me.id).single();
   if(error){ console.error(error); return; }
   profile = data;
-  if(profile.username === OWNER_USERNAME && profile.role !== 'owner'){
-    // Safety: if DB says this is Shinzu but role missing, do nothing client-side.
-  }
 }
 function isOwner(){ return profile?.role === 'owner'; }
 
@@ -587,7 +582,6 @@ function navigate(page){
   if(page==='chat'){ unread=0; renderChatBadge(); }
 }
 function renderChatBadge(){
-  // simple title notification
   document.title = unread ? `(${unread}) CubeX` : 'CubeX — Premium Speedcubing PWA';
 }
 
@@ -620,11 +614,9 @@ function cycleColor(face, idx){
   uiState[face][idx] = next;
   const cell = $(`.face.${face} .cell[data-idx="${idx}"]`);
   if(cell) cell.style.background = COLORS[next];
-  // Reset solver cube to “unknown” — we will build from state when solving.
   solverCube = null;
 }
 function uiStateToFacelets(){
-  // cubejs facelet order: U L F R B D (each 9). We store U D F B L R.
   const order = ['U','L','F','R','B','D'];
   let s='';
   order.forEach(f=>{
@@ -642,7 +634,6 @@ function applyMovesToUI(moves){
   if(!solverCube) solverCube = new Cube(uiStateToFacelets());
   solverCube.move(moves);
   const f = solverCube.asString();
-  // cubejs string order: U L F R B D. Map back.
   const order = ['U','L','F','R','B','D'];
   order.forEach((face, fi)=>{
     uiState[face] = f.slice(fi*9, fi*9+9).split('');
@@ -667,7 +658,6 @@ function setupSolvePage(){
   $('#prevMove').onclick = ()=>{ if(solIndex>0){ solIndex--; renderMoveList(); } };
   $('#nextMove').onclick = ()=>{ if(solIndex<currentSolution.length-1){ solIndex++; renderMoveList(); } };
 
-  // colour picker legend
   const cp = $('#colorPickers');
   cp.innerHTML = FACE_ORDER.map(f=>`
     <div style="display:flex;align-items:center;gap:6px;font-size:12px">
@@ -677,7 +667,6 @@ function setupSolvePage(){
 
 async function solveCurrentState(){
   const facelets = uiStateToFacelets();
-  // Validate: each colour 9 times
   const counts = {};
   for(const ch of facelets) counts[ch]=(counts[ch]||0)+1;
   const bad = Object.keys(COLORS).some(k=>counts[k]!==9) || Object.keys(counts).some(k=>!COLORS[k]);
@@ -738,9 +727,7 @@ function setupTimer(){
     T.holding = false;
     clearTimeout(T.holdTimer);
     big.classList.remove('holding');
-    if(T.inspect){ // cancel inspection by tapping? keep simple: start run on release after inspection
-      T.inspect=false; big.classList.remove('inspection');
-    }
+    if(T.inspect){ T.inspect=false; big.classList.remove('inspection'); }
   };
   const target = $('#page-timer');
   target.addEventListener('touchstart', e=>{ e.preventDefault(); startHold(); }, {passive:false});
@@ -983,7 +970,6 @@ async function setupChat(){
   list.innerHTML='';
   msgs.forEach(m=>appendMessage(m));
 
-  // Realtime
   chatChannel = sb.channel('public:global-chat')
     .on('postgres_changes', { event:'INSERT', schema:'public', table:'messages' }, async payload=>{
       const m = payload.new;
