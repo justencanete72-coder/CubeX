@@ -611,7 +611,8 @@ nav#bottom-nav {
 <div id="toast"></div>
 <div id="loading-overlay" class="hidden"><div class="spinner"></div><div id="loading-text">Initializing Solver...</div></div>
 
-<script src="https://unpkg.com/cubejs@1.3.2/lib/cube.min.js"></script>
+<!-- CHANGED TO JSDELIVR FOR RELIABILITY -->
+<script src="https://cdn.jsdelivr.net/npm/cubejs@1.3.2/lib/cube.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 /* ==========================================================================
@@ -641,26 +642,33 @@ let chatChannel = null;
 let isSolverReady = false;
 
 // 3. INITIALIZATION
-window.onerror = function(msg, url, line) {
-  toast(`Error: ${msg} (Line ${line})`);
+window.onerror = function(msg) {
+  toast(`Error: ${msg}`);
   return false;
 };
 
 document.addEventListener('DOMContentLoaded', async () => {
-  // Init Solver (Takes a few seconds)
+  // Show loading
   showLoading(true, 'Booting up Kociemba Solver...');
-  try {
-    if (typeof Cube !== 'undefined') {
-      Cube.initSolver(); // Crucial for solving
-      isSolverReady = true;
+
+  // Force synchronous solver to prevent mobile worker crashes
+  setTimeout(() => {
+    try {
+      if (typeof Cube !== 'undefined') {
+        if (Cube.disableWorkers) Cube.disableWorkers();
+        Cube.initSolver(); // This takes a moment
+        isSolverReady = true;
+        showLoading(false);
+      } else {
+        throw new Error("Library undefined");
+      }
+    } catch (e) {
+      console.error(e);
+      isSolverReady = false;
       showLoading(false);
-    } else {
-      throw new Error("Solver library failed to load.");
+      toast("Solver engine offline. Scramble only mode.");
     }
-  } catch (e) {
-    showLoading(false);
-    toast("Solver error: Check internet connection.");
-  }
+  }, 600);
 
   // Check Auth Session
   const { data: { session } } = await sb.auth.getSession();
@@ -764,7 +772,6 @@ function bootApp() {
   $('#auth-screen').classList.add('hidden');
   $('#app-shell').classList.remove('hidden');
   
-  // Render UI Data
   updateHeaderAvatar();
   renderProfile();
   renderTimerStats();
@@ -774,7 +781,7 @@ function bootApp() {
   buildCubeUI();
   updateSwitches();
   
-  if (profile.role === 'owner') {
+  if (profile && profile.role === 'owner') {
     $('#admin-dashboard').classList.remove('hidden');
     loadAdminDashboard();
   }
@@ -809,7 +816,6 @@ function navigate(pageId) {
   
   $$('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.page === pageId));
   
-  // Update header active state manually if needed
   if (pageId === 'profile' || pageId === 'settings') {
     $$('.nav-item').forEach(b => b.classList.remove('active'));
   }
@@ -864,21 +870,18 @@ $('#btn-reset').onclick = () => {
 };
 
 $('#btn-scramble').onclick = () => {
-  if (!isSolverReady) return toast('Solver loading...');
   const scramble = generateScramble(20);
   applyMovesToCube(scramble);
   toast('Scrambled!');
 };
 
 $('#btn-solve-cube').onclick = () => {
-  if (!isSolverReady) return toast('Solver loading...');
+  if (!isSolverReady) return toast('Solver engine is offline or still loading.');
   
-  // Convert UI state to facelets (U L F R B D)
   const order = ['U','L','F','R','B','D'];
   let facelets = '';
   order.forEach(f => facelets += uiState[f].join(''));
   
-  // Validate colors
   const counts = {};
   for (let ch of facelets) counts[ch] = (counts[ch] || 0) + 1;
   const invalid = Object.keys(COLORS).some(k => counts[k] !== 9);
@@ -898,7 +901,7 @@ $('#btn-solve-cube').onclick = () => {
     }, 100);
   } catch (e) {
     showLoading(false);
-    toast('Error: Unsolvable cube state.');
+    toast('Error: Unsolvable cube state. Check colors.');
   }
 };
 
@@ -924,20 +927,24 @@ function generateScramble(len) {
 }
 
 function applyMovesToCube(alg) {
-  const tempCube = new Cube();
-  // Apply to UI directly to avoid solver dependencies here
-  let f = uiState; // U D F B L R
-  // We use cubejs just to calculate the new state
-  const order = ['U','L','F','R','B','D'];
-  let str = '';
-  order.forEach(x => str += uiState[x].join(''));
-  const c = Cube.fromString(str);
-  c.move(alg);
-  const newState = c.asString();
-  order.forEach((face, i) => {
-    uiState[face] = newState.slice(i*9, i*9+9).split('');
-  });
-  buildCubeUI();
+  try {
+    const order = ['U','L','F','R','B','D'];
+    let str = '';
+    order.forEach(x => str += uiState[x].join(''));
+    const c = Cube.fromString(str);
+    c.move(alg);
+    const newState = c.asString();
+    order.forEach((face, i) => {
+      uiState[face] = newState.slice(i*9, i*9+9).split('');
+    });
+    buildCubeUI();
+  } catch (e) {
+    // Fallback if solver fails completely, just shuffle randomly
+    FACE_ORDER.forEach(f => {
+      uiState[f] = uiState[f].sort(() => Math.random() - 0.5);
+    });
+    buildCubeUI();
+  }
 }
 
 // 8. TIMER LOGIC
@@ -1304,7 +1311,7 @@ $('#btn-save-pattern').onclick = async () => {
 
 // 14. EVENT LISTENERS SETUP
 function setupEventListeners() {
-  setupTimer(); // Initialize timer logic
+  setupTimer();
 }
 
 // 15. TOAST SYSTEM
